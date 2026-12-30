@@ -33,6 +33,7 @@
                             {% if recipe.source == 'ai_generated' %}🤖 AI-genereret
                             {% elif recipe.source == 'meal_plan' %}📋 Gemt fra madplan
                             {% elif recipe.source == 'web_import' %}🌐 Importeret
+                            {% elif recipe.source == 'conversation' %}💬 Fra samtale
                             {% else %}✏️ Manuel{% endif %}
                         </span>
                         {% if recipe.source_url %}
@@ -128,7 +129,12 @@
                 {% if ingredients %}
                 <h2 class="text-xl font-semibold text-gray-700 mb-3">Ingredienser</h2>
                 <ul class="space-y-1 mb-6">
+                    {% set ns = namespace(section=none) %}
                     {% for ing in ingredients %}
+                    {% if (ing.section or none) != ns.section %}
+                    {% set ns.section = ing.section or none %}
+                    <li class="font-semibold text-gray-700 text-sm" style="padding-top: 0.75rem">{{ ns.section or 'Øvrigt' }}</li>
+                    {% endif %}
                     <li class="flex items-baseline gap-2 text-sm">
                         <span class="w-2 h-2 rounded-full bg-green-500 flex-shrink-0 mt-1.5"></span>
                         <span class="text-gray-500 w-20 flex-shrink-0">
@@ -143,9 +149,7 @@
                 <!-- Instructions -->
                 {% if recipe.instructions %}
                 <h2 class="text-xl font-semibold text-gray-700 mb-3">Fremgangsmåde</h2>
-                <div class="prose prose-sm max-w-none text-gray-700 mb-6">
-                    {{ recipe.instructions | replace('\n', '<br>') | safe }}
-                </div>
+                <div class="prose prose-sm max-w-none text-gray-700 mb-6" style="white-space: pre-line">{{ recipe.instructions }}</div>
                 {% endif %}
 
                 </div><!-- end #recipe-view -->
@@ -176,7 +180,7 @@
                                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 resize-none">{{ recipe.description or '' }}</textarea>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Ingredienser <span class="text-gray-400 font-normal">(én per linje: mængde enhed navn)</span></label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Ingredienser <span class="text-gray-400 font-normal">(én per linje: mængde enhed navn, ## foran en overskrift)</span></label>
                             <textarea name="ingredients_text" rows="10"
                                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-green-400">{{ ingredients_text }}</textarea>
                         </div>
