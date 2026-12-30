@@ -8,6 +8,7 @@
             {% if recipe.source == 'ai_generated' %}🤖 AI-genereret
             {% elif recipe.source == 'meal_plan' %}📋 Fra madplan
             {% elif recipe.source == 'web_import' %}🌐 Importeret
+            {% elif recipe.source == 'conversation' %}💬 Fra samtale
             {% else %}✏️ Manuel{% endif %}
         </span>
         {% if recipe.cook_time_minutes %}

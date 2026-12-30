@@ -50,8 +50,9 @@
   │       ├── templates/              # Jinja2 page templates + HTMX partials
   │       └── static/css/             # Compiled Tailwind CSS
   ├── supabase/
-  │   ├── functions/sync-offers/      # Edge Function: daily offer sync
-  │   │   └── index.ts
+  │   ├── functions/
+  │   │   ├── recipes/                # Edge Function: receive finished recipes
+  │   │   └── sync-offers/            # Edge Function: daily offer sync
   │   └── migrations/                 # SQL to run in Supabase SQL Editor
   ├── schema.sql                      # Core tables (offers, shopping_list, history, preferences)
   ├── schema_auth.sql                 # Auth tables (households, user_profiles)
@@ -231,6 +232,46 @@
   # Deploy
   supabase functions deploy sync-offers --no-verify-jwt
   ```
+
+  ---
+
+  ## Sending Recipes from Outside the App
+
+  The Edge Function `recipes` lets a trusted sender (for example a Claude project) add finished recipes to the Family Food Almanac. It runs in Supabase, so it works even when the web app only runs locally. The key can only create and update recipes in one household; it cannot read or delete anything.
+
+  | Method | Path | Description |
+  |---|---|---|
+  | POST | `/functions/v1/recipes` | Create a recipe. Returns `201` with `id` and `url`, or `409` with the existing recipe's `id` if the name is taken |
+  | PATCH | `/functions/v1/recipes/{id}` | Update only the fields that are sent |
+
+  ```json
+  {
+    "name": "Bruschetta",
+    "description": "…",
+    "servings": 4,
+    "cook_time_minutes": 30,
+    "tags": ["forret"],
+    "ingredients": [{"name": "burrata", "quantity": "2", "unit": "stk", "section": "Dip"}],
+    "instructions": "1. …\n2. …",
+    "notes": "…"
+  }
+  ```
+
+  Only `name` is required. `section` groups ingredients under a heading. `notes` (the family's own notes) can only be set on a new recipe, so an update never overwrites them.
+
+  **Setup:**
+
+  ```bash
+  # Find your household id in the SQL Editor: SELECT id, name FROM households;
+  openssl rand -hex 32          # the key; keep it in your password manager
+  supabase secrets set RECIPES_API_KEY=<key> RECIPES_HOUSEHOLD_ID=<id>
+  supabase secrets set APP_URL=<web app address>   # optional, for links in the response
+  supabase functions deploy recipes --no-verify-jwt
+  ```
+
+  The sender uses the header `Authorization: Bearer <key>`. To revoke access, set a new `RECIPES_API_KEY`.
+
+  **Tests:** `deno test --node-modules-dir=none supabase/functions/recipes/`
 
   ---
 

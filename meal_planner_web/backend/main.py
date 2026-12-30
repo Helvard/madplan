@@ -2266,22 +2266,30 @@ async def recipes_search(request: Request, q: str = "", tag: str = ""):
 
 
 def _ingredients_to_text(ingredients) -> str:
-    """Format ingredient list as one-per-line text for editing."""
+    """Format ingredient list as one-per-line text for editing, with "## " section headings."""
     lines = []
+    section = None
     for ing in (ingredients or []):
+        if ing.get("section") != section:
+            section = ing.get("section")
+            lines.append(f"## {section or ''}".strip())
         parts = [str(ing.get("quantity") or ""), ing.get("unit") or "", ing.get("name") or ""]
         lines.append(" ".join(p for p in parts if p).strip())
     return "\n".join(lines)
 
 
 def _parse_ingredients_text(text: str) -> list:
-    """Parse textarea (one ingredient per line) back into ingredient dicts."""
+    """Parse textarea (one ingredient per line, "## " starts a section) into ingredient dicts."""
     common_units = {"g", "kg", "dl", "l", "ml", "cl", "stk", "pcs", "tbsp", "tsp",
                     "cup", "cups", "spsk", "tsk", "knsp", "fed", "bundt"}
     ingredients = []
+    section = None
     for line in text.strip().splitlines():
         line = line.strip()
         if not line:
+            continue
+        if line.startswith("##"):
+            section = line.lstrip("#").strip() or None
             continue
         parts = line.split(None, 2)
         if len(parts) == 1:
@@ -2292,12 +2300,14 @@ def _parse_ingredients_text(text: str) -> list:
             else:
                 ingredients.append({"quantity": None, "unit": None, "name": line})
         else:
-            if parts[0][0].isdigit() and parts[1].lower() in common_units:
+            if parts[0][0].isdigit() and parts[1].lower().rstrip(".") in common_units:
                 ingredients.append({"quantity": parts[0], "unit": parts[1], "name": parts[2]})
             elif parts[0][0].isdigit():
                 ingredients.append({"quantity": parts[0], "unit": None, "name": " ".join(parts[1:])})
             else:
                 ingredients.append({"quantity": None, "unit": None, "name": line})
+        if section:
+            ingredients[-1]["section"] = section
     return ingredients
 
 
